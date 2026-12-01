@@ -21,7 +21,6 @@ h2,h3 {color:#17385f}
 </style>
 """, unsafe_allow_html=True)
 st.title("Billet Thermal Analysis")
-st.caption("27-node thermal model · 3 × 3 × 3 arrangement · Read-only Excel source")
 st_autorefresh(interval=30_000, key="sharepoint_refresh_30s")
 
 BOOK = Path(__file__).with_name("Book2 upgrade gp1 (3).xlsx")
@@ -65,10 +64,8 @@ def parse_workbook(raw):
 
 with st.sidebar:
     st.subheader("Display controls")
-    st.caption("Time range: 0–30 seconds")
     selected_time=st.slider("Simulation time (s)",min_value=0.0,max_value=30.0,value=30.0,step=0.2)
     section=st.selectbox("2D cross-section",["Head","Middle","Tail"],index=0)
-    st.caption("The 3D view always shows all three axial layers.")
     if st.button("Refresh workbook now",use_container_width=True):
         fetch_workbook.clear(); parse_workbook.clear(); st.rerun()
 
@@ -79,7 +76,6 @@ except Exception as ex:
         raw=BOOK.read_bytes(); source_msg=f"Using the bundled workbook copy (SharePoint unavailable: {ex})."
     else:
         st.error(f"Unable to load workbook: {ex}"); st.stop()
-st.success(source_msg)
 try:
     params, ht, mid=parse_workbook(raw)
 except Exception as ex:
@@ -104,8 +100,6 @@ c1.metric("Mean available temperature",f"{avg:.1f} °C" if np.isfinite(avg) else
 c2.metric("Maximum",f"{mx:.1f} °C" if np.isfinite(mx) else "Not calculated")
 c3.metric("Minimum",f"{mn:.1f} °C" if np.isfinite(mn) else "Not calculated")
 c4.metric("Displayed time",f"{shown_time:.1f} s")
-if abs(shown_time-selected_time)>1e-6:
-    st.caption(f"Workbook values are sampled every 0.2 s; showing the nearest available time ({shown_time:.1f} s).")
 
 left,right=st.columns([0.43,0.57],gap="large")
 with left:
@@ -154,11 +148,9 @@ with left:
                         textcoords='data',color='white',fontsize=8,fontweight='bold',
                         bbox=dict(boxstyle='round,pad=.25',fc=color,ec='white',lw=.7),zorder=6)
     fig.tight_layout(); st.pyplot(fig,use_container_width=True); plt.close(fig)
-    st.caption('No temperature labels are printed inside the node cells. Horizontal and vertical lines show the original node divisions.')
-    if section=='Middle' and np.isnan(grid).any(): st.info('Grey cells indicate values not calculated in the source workbook; no temperatures are invented.')
 
 with right:
-    st.subheader("3D Billet — Smooth ANSYS Contour + Original Node Division")
+    st.subheader("3D")
     W,H,L=params["width"],params["height"],params["length"]
 
     # Build the three axial node layers from the workbook at the selected time.
@@ -218,23 +210,23 @@ with right:
 
     # Draw the original node boundaries over the smooth contour:
     # vertical divisions on the four side faces, plus the three axial bands.
-    grid_color="rgba(20,28,42,0.78)"
+    grid_color="rgba(20,28,42,0.38)"
     for k in (1,2):
         xx=k*W/3; yy=k*H/3
         # Width divisions on front/back faces
         for yface in (0,H):
             fig3.add_trace(go.Scatter3d(x=[xx,xx],y=[yface,yface],z=[0,L],
-                mode="lines",line=dict(color=grid_color,width=3),hoverinfo="skip",showlegend=False))
+                mode="lines",line=dict(color=grid_color,width=1.4),hoverinfo="skip",showlegend=False))
         # Height divisions on left/right faces
         for xface in (0,W):
             fig3.add_trace(go.Scatter3d(x=[xface,xface],y=[yy,yy],z=[0,L],
-                mode="lines",line=dict(color=grid_color,width=3),hoverinfo="skip",showlegend=False))
+                mode="lines",line=dict(color=grid_color,width=1.4),hoverinfo="skip",showlegend=False))
     for k in (1,2):
         zz=k*L/3
         # Perimeter rings at the Head/Middle/Tail boundaries.
         ring=[(0,0),(W,0),(W,H),(0,H),(0,0)]
         fig3.add_trace(go.Scatter3d(x=[p[0] for p in ring],y=[p[1] for p in ring],
-            z=[zz]*len(ring),mode="lines",line=dict(color=grid_color,width=3),
+            z=[zz]*len(ring),mode="lines",line=dict(color=grid_color,width=1.4),
             hoverinfo="skip",showlegend=False))
 
     fig3.update_layout(height=590,margin=dict(l=0,r=0,t=8,b=0),paper_bgcolor="white",plot_bgcolor="white",
@@ -246,12 +238,4 @@ with right:
                    zaxis=dict(showbackground=True,backgroundcolor="#f3f6fa",gridcolor="#dce4ee")),
         showlegend=False)
     st.plotly_chart(fig3,use_container_width=True,config={"displaylogo":False,"scrollZoom":True})
-    st.caption("Smooth ANSYS-style temperature contours are interpolated from the workbook's 27 node values. Dark grid lines show the original node boundaries; no additional temperatures are calculated as new source data.")
 
-st.divider()
-st.subheader("Model information")
-a,b,c=st.columns(3)
-a.write(f"**Billet:** {W*1000:.0f} × {H*1000:.0f} mm × {L:.2f} m")
-b.write(f"**Initial temperature:** {params['initial']:.1f} °C")
-c.write(f"**Ambient temperature:** {params['ambient']:.1f} °C")
-st.caption("Read-only visualization of the uploaded workbook calculations. No values are written back to Excel. The 3D view displays the workbook's 27-node arrangement without interpolating extra nodes.")
