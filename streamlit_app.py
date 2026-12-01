@@ -210,24 +210,32 @@ with right:
 
     # Draw the original node boundaries over the smooth contour:
     # vertical divisions on the four side faces, plus the three axial bands.
-    grid_color="rgba(20,28,42,0.38)"
+    grid_color="rgba(20,28,42,0.48)"
+    grid_width=2.0
+    # Longitudinal node boundaries on all four outer faces.
     for k in (1,2):
         xx=k*W/3; yy=k*H/3
-        # Width divisions on front/back faces
         for yface in (0,H):
             fig3.add_trace(go.Scatter3d(x=[xx,xx],y=[yface,yface],z=[0,L],
-                mode="lines",line=dict(color=grid_color,width=1.4),hoverinfo="skip",showlegend=False))
-        # Height divisions on left/right faces
+                mode="lines",line=dict(color=grid_color,width=grid_width),hoverinfo="skip",showlegend=False))
         for xface in (0,W):
             fig3.add_trace(go.Scatter3d(x=[xface,xface],y=[yy,yy],z=[0,L],
-                mode="lines",line=dict(color=grid_color,width=1.4),hoverinfo="skip",showlegend=False))
+                mode="lines",line=dict(color=grid_color,width=grid_width),hoverinfo="skip",showlegend=False))
+
+    # Two complete transverse boundaries divide the billet into Head, Middle and Tail.
     for k in (1,2):
         zz=k*L/3
-        # Perimeter rings at the Head/Middle/Tail boundaries.
         ring=[(0,0),(W,0),(W,H),(0,H),(0,0)]
         fig3.add_trace(go.Scatter3d(x=[p[0] for p in ring],y=[p[1] for p in ring],
-            z=[zz]*len(ring),mode="lines",line=dict(color=grid_color,width=1.4),
+            z=[zz]*len(ring),mode="lines",line=dict(color=grid_color,width=grid_width),
             hoverinfo="skip",showlegend=False))
+        # 3x3 node grid on each transverse partition plane.
+        for xcut in (W/3,2*W/3):
+            fig3.add_trace(go.Scatter3d(x=[xcut,xcut],y=[0,H],z=[zz,zz],
+                mode="lines",line=dict(color=grid_color,width=grid_width),hoverinfo="skip",showlegend=False))
+        for ycut in (H/3,2*H/3):
+            fig3.add_trace(go.Scatter3d(x=[0,W],y=[ycut,ycut],z=[zz,zz],
+                mode="lines",line=dict(color=grid_color,width=grid_width),hoverinfo="skip",showlegend=False))
 
     fig3.update_layout(height=590,margin=dict(l=0,r=0,t=8,b=0),paper_bgcolor="white",plot_bgcolor="white",
         scene=dict(xaxis_title="Width X (m)",yaxis_title="Height Y (m)",zaxis_title="Length Z (m)",
